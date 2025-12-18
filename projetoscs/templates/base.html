@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCS Prefeitura</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            /* Palette: Nature & Growth (Eco Green) */
+            --primary-color: #059669;     /* Emerald 600 */
+            --primary-gradient: linear-gradient(135deg, #059669 0%, #10B981 100%); /* Emerald to Green */
+            --secondary-color: #65A30D;   /* Lime 600 */
+            --secondary-gradient: linear-gradient(135deg, #65A30D 0%, #84CC16 100%); /* Lime to Light Lime */
+            
+            /* Functional Colors */
+            --color-success: #059669;
+            --color-warning: #D97706;     /* Amber 600 */
+            --color-danger: #DC2626;      /* Red 600 */
+            --color-info: #0891B2;        /* Cyan 600 */
+            
+            /* Gradients for Cards (Green Themed) */
+            --grad-purple: linear-gradient(135deg, #059669 0%, #34D399 100%); /* Replaced Purple with Emerald */
+            --grad-orange: linear-gradient(135deg, #D97706 0%, #F59E0B 100%); /* Amber/Orange */
+            --grad-green: linear-gradient(135deg, #166534 0%, #15803D 100%); /* Deep Green */
+            --grad-pink: linear-gradient(135deg, #0D9488 0%, #2DD4BF 100%); /* Teal (Replacing Pink) */
+            
+            --bg-body: #F0FDF4;           /* Mint Cream Background */
+            --text-main: #064E3B;         /* Dark Green Text */
+            --text-muted: #374151;        /* Gray */
+            
+            --card-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.15), 0 8px 10px -6px rgba(5, 150, 105, 0.1);
+            --radius-soft: 20px;
+        }
+
+        body { 
+            padding-top: 80px; 
+            background-color: var(--bg-body);
+            background-image: none; /* Cleaner look for colorful elements */
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        /* Navbar: Creative Gradient */
+        .navbar {
+            background: var(--primary-gradient) !important;
+            border-bottom: none;
+            box-shadow: 0 4px 20px rgba(108, 99, 255, 0.25);
+            padding: 1rem 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+        .navbar-brand { 
+            font-weight: 800; 
+            color: #ffffff !important;
+            font-size: 1.4rem;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .navbar-brand i { color: var(--accent-yellow); }
+        
+        .nav-link {
+            color: rgba(255,255,255,0.9) !important;
+            font-weight: 600;
+            margin-left: 1.5rem;
+            border-radius: 50px;
+            padding: 0.5rem 1rem !important;
+            transition: all 0.2s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: #ffffff !important;
+            transform: translateY(-1px);
+        }
+
+        /* Buttons: Playful & Pop */
+        .btn {
+            border-radius: 12px;
+            font-weight: 700;
+            padding: 0.6rem 1.4rem;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: none;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .btn-primary {
+            background: var(--primary-gradient);
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
+        }
+        .btn-success {
+            background: var(--accent-teal);
+            box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
+        }
+        .btn-danger {
+            background: var(--secondary-color);
+            box-shadow: 0 4px 15px rgba(255, 101, 132, 0.3);
+        }
+        .btn-outline-success {
+            background: transparent;
+            color: var(--accent-teal);
+            border: 2px solid var(--accent-teal);
+        }
+        .btn-outline-success:hover {
+            background: var(--accent-teal);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        /* Cards: Modern Glass-like feel */
+        .card {
+            border: none;
+            border-radius: var(--radius-soft);
+            box-shadow: var(--card-shadow);
+            transition: transform 0.2s ease;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 1.2rem 1.5rem;
+            font-weight: 700;
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Badges: Pill shaped & Vibrant */
+        .badge {
+            border-radius: 50px;
+            padding: 0.5em 1em;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Forms */
+        .form-control, .form-select {
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            padding: 0.8rem 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(108, 99, 255, 0.1);
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .hover-opacity-100:hover {
+            opacity: 1 !important;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg fixed-top">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+        <i class="bi bi-building"></i> SCS <span class="fw-light">Prefeitura</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="/">Cidadão</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/dashboard/slu">Operacional (SLU)</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/dashboard/prefeitura">Prefeitura</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-5 pt-4 mb-5">
+    {% block content %}{% endblock %}
+</div>
+
+<!-- Footer -->
+<footer class="footer py-5 text-white position-relative z-3" style="background: var(--primary-gradient);">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-4 text-center text-md-start mb-4 mb-md-0">
+                <h5 class="fw-bold mb-1"><i class="bi bi-building-fill me-2"></i>SCS Prefeitura</h5>
+                <p class="mb-0 opacity-75 small">Sistema de Zeladoria Urbana e Inteligência de Dados.</p>
+            </div>
+            <div class="col-md-4 text-center mb-4 mb-md-0">
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="#" class="text-white opacity-75 hover-opacity-100 fs-5"><i class="bi bi-instagram"></i></a>
+                    <a href="#" class="text-white opacity-75 hover-opacity-100 fs-5"><i class="bi bi-twitter-x"></i></a>
+                    <a href="#" class="text-white opacity-75 hover-opacity-100 fs-5"><i class="bi bi-linkedin"></i></a>
+                    <a href="#" class="text-white opacity-75 hover-opacity-100 fs-5"><i class="bi bi-youtube"></i></a>
+                </div>
+            </div>
+            <div class="col-md-4 text-center text-md-end">
+                <p class="mb-0 small opacity-75">Desenvolvido com <i class="bi bi-heart-fill text-danger small"></i> pela equipe <span class="fw-bold text-white">Inova Dev</span></p>
+                <p class="mb-0 small opacity-50">&copy; 2025 SCS Prefeitura. <span class="badge bg-white text-dark ms-2 opacity-75">v2.0 Vibrant</span></p>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

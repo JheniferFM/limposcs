@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4>Registro de Ocorrência de Lixo</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/report">
+                    <div class="mb-3">
+                        <label for="point_id" class="form-label">Local</label>
+                        <select class="form-select" id="point_id" name="point_id" required>
+                            <option value="">Selecione o local...</option>
+                            {% for p in points %}
+                            <option value="{{ p.id }}" 
+                                {% if request.args.get('point_id')|int == p.id %}selected{% endif %}>
+                                {{ p.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="waste_type" class="form-label">Tipo de Resíduo</label>
+                        <select class="form-select" id="waste_type" name="waste_type" required>
+                            <option value="Lixo Comum">Lixo Comum (Papel, Plástico)</option>
+                            <option value="Orgânico">Orgânico (Restos de Comida)</option>
+                            <option value="Entulho">Entulho / Restos de Obra</option>
+                            <option value="Verde">Resíduo Verde (Poda)</option>
+                            <option value="Volumoso">Volumoso (Móveis, etc)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Observações (Opcional)</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Registrar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

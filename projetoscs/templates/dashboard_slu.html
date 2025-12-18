@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-md-8">
+        <h2 class="h3 mb-1 fw-bold">Painel Operacional</h2>
+        <p class="text-muted mb-0">Monitoramento de filas e despacho de equipes de limpeza</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <button class="btn btn-outline-success me-2" data-bs-toggle="modal" data-bs-target="#settingsModal">
+            <i class="bi bi-gear-fill me-1"></i> Configurar Equipe
+        </button>
+        <span class="badge bg-dark text-white px-3 py-2 rounded-pill shadow-sm">
+            <i class="bi bi-shield-lock-fill me-1"></i> Acesso Restrito SLU
+        </span>
+    </div>
+</div>
+
+<!-- SLU Metrics -->
+<div class="row g-4 mb-4">
+    <!-- Card 1: Pending vs Resolved -->
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h6 class="mb-0 fw-bold text-dark text-uppercase small ls-1">Eficiência Operacional</h6>
+            </div>
+            <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <h2 class="display-4 fw-bold text-dark mb-0">{{ total_pending }}</h2>
+                    <p class="text-muted small fw-bold mb-0 text-uppercase">Pendentes</p>
+                </div>
+                <div class="vr mx-4 opacity-10"></div>
+                <div>
+                    <h2 class="display-4 fw-bold text-success mb-0">{{ total_resolved }}</h2>
+                    <p class="text-success small fw-bold mb-0 text-uppercase">Resolvidos</p>
+                </div>
+                <div class="ms-auto" style="width: 100px; height: 100px;">
+                    <canvas id="efficiencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Card 2: Waste Type Demand -->
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h6 class="mb-0 fw-bold text-dark text-uppercase small ls-1">Demanda por Tipo</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="position-relative" style="height: 120px;">
+                    <canvas id="demandChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title fw-bold"><i class="bi bi-whatsapp me-2"></i>Configurar Equipes WhatsApp</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">Informe vários números para testes. Use vírgula ou uma linha por número.</p>
+        <div class="mb-3">
+          <label for="teamPhones" class="form-label fw-bold">Lista de WhatsApp (com DDD)</label>
+          <textarea class="form-control form-control-lg" id="teamPhones" rows="3" placeholder="Ex: 5561999999999, 5561888888888"></textarea>
+          <div class="form-text">Insira apenas números, incluindo o código do país (55). Separe por vírgula ou linha.</div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-success px-4" onclick="saveTeamPhones()">Salvar Configuração</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-lg border-0 overflow-hidden">
+    <div class="card-header py-4 d-flex justify-content-between align-items-center" style="background: linear-gradient(to right, #ffffff, #f8f9fa);">
+        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-list-stars me-2 text-primary"></i>Fila de Prioridades</h5>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-light border dropdown-toggle fw-bold text-muted" type="button">
+                <i class="bi bi-funnel-fill me-1"></i> Filtrar
+            </button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="text-white text-uppercase small fw-bold" style="background: var(--primary-gradient);">
+                <tr>
+                    <th class="ps-4 border-0 py-3 rounded-start-3">Status</th>
+                    <th class="border-0 py-3">Localização</th>
+                    <th class="border-0 py-3">Ocorrências</th>
+                    <th class="border-0 text-center py-3">Score</th>
+                    <th class="border-0 text-end pe-4 py-3 rounded-end-3">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in priority_points %}
+                {% if p.occurrences|selectattr('status', 'equalto', 'Pendente')|list|length > 0 %}
+                <tr>
+                    <td class="ps-4">
+                        {% if p.priority_score > 20 %}
+                        <span class="badge bg-danger shadow-sm"><i class="bi bi-lightning-fill me-1"></i>Crítico</span>
+                        {% elif p.priority_score > 0 %}
+                        <span class="badge bg-warning text-dark shadow-sm"><i class="bi bi-exclamation-triangle-fill me-1"></i>Atenção</span>
+                        {% else %}
+                        <span class="badge bg-success shadow-sm"><i class="bi bi-check-circle-fill me-1"></i>Normal</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-bold text-dark">{{ p.name }}</div>
+                        <small class="text-muted"><i class="bi bi-geo-alt-fill me-1 text-primary"></i>SCS Quadra {{ p.id }}</small>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-column gap-1">
+                            {% for occ in p.occurrences %}
+                                {% if occ.status == 'Pendente' %}
+                                <div class="d-flex align-items-center text-secondary small">
+                                    <i class="bi bi-circle-fill me-2" style="font-size: 6px; color: var(--secondary-color);"></i>
+                                    <span class="fw-medium text-dark">{{ occ.waste_type }}</span>
+                                    <span class="text-muted ms-2">({{ occ.timestamp.strftime('%H:%M') }})</span>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light border border-2" style="width: 40px; height: 40px;">
+                            <span class="fw-bold text-dark">{{ p.priority_score }}</span>
+                        </div>
+                    </td>
+                    <td class="text-end pe-4">
+                        <div class="d-flex justify-content-end gap-2">
+                            {% set first_occ = (p.occurrences|selectattr('status', 'equalto', 'Pendente')|list)[0] %}
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-success text-white d-flex align-items-center shadow-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #25D366; border-color: #25D366;">
+                                    <i class="bi bi-whatsapp me-1"></i> Despachar
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" id="dispatchMenu-{{ p.id }}">
+                                    <li><a class="dropdown-item rounded small py-2 fw-bold" href="#" onclick="dispatchAllTeam('{{ p.name }}','{{ first_occ.waste_type }}','{{ first_occ.timestamp.strftime('%H:%M') }}', {{ p.priority_score }})">Enviar para todos</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                </ul>
+                            </div>
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-sm btn-primary dropdown-toggle shadow-sm" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Resolver
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2">
+                                    {% for occ in p.occurrences %}
+                                        {% if occ.status == 'Pendente' %}
+                                        <li>
+                                            <a class="dropdown-item rounded small d-flex justify-content-between align-items-center py-2" href="/resolve/{{ occ.id }}">
+                                                <span>{{ occ.waste_type }}</span>
+                                                <i class="bi bi-check-circle-fill text-success ms-2"></i>
+                                            </a>
+                                        </li>
+                                        {% endif %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+                
+                {% if not priority_points %}
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="text-muted opacity-50">
+                            <i class="bi bi-emoji-smile fs-1 d-block mb-2"></i>
+                            <p>Tudo limpo por aqui!</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+ <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+ <script>
+     function parsePhones(text) {
+         return text.split(/[\n,]+/).map(s => s.replace(/\D/g, '')).filter(s => s.length >= 10);
+     }
+     function getTeamPhones() {
+         const raw = localStorage.getItem('slu_team_phones');
+         if (raw) {
+             try { return JSON.parse(raw); } catch(e) { return []; }
+         }
+         const single = localStorage.getItem('slu_team_phone');
+         if (single) return [single];
+         return [];
+     }
+     function saveTeamPhones() {
+         const input = document.getElementById('teamPhones').value || '';
+         const list = parsePhones(input);
+         if (!list.length) {
+             alert('Insira ao menos um número válido.');
+             return;
+         }
+         localStorage.setItem('slu_team_phones', JSON.stringify(list));
+         localStorage.removeItem('slu_team_phone');
+         const modal = bootstrap.Modal.getInstance(document.getElementById('settingsModal'));
+         modal.hide();
+         alert('Lista de equipes salva!');
+         renderDispatchMenus();
+     }
+     function dispatchTo(phone, local, tipo, horario, score) {
+         const prioridade = score >= 100 ? 'ALTA' : 'MEDIA';
+         const text = `*ALERTA DE LIMPEZA SCS* 🚨%0A%0A📍 *Local:* ${local}%0A🗑️ *Tipo:* ${tipo}%0A⏰ *Horário:* ${horario}%0A⚠️ *Prioridade:* ${prioridade}%0A%0ASolicitamos verificação imediata da equipe.`;
+         const url = `https://wa.me/${phone}?text=${text}`;
+         window.open(url, '_blank');
+     }
+     function dispatchAllTeam(local, tipo, horario, score) {
+         const phones = getTeamPhones();
+         if (!phones.length) {
+             const modal = new bootstrap.Modal(document.getElementById('settingsModal'));
+             modal.show();
+             return;
+         }
+         phones.forEach(ph => dispatchTo(ph, local, tipo, horario, score));
+     }
+     function renderDispatchMenus() {
+         const phones = getTeamPhones();
+         document.querySelectorAll('[id^="dispatchMenu-"]').forEach(ul => {
+             const pid = ul.id.split('-')[1];
+             const row = ul.closest('tr');
+             const local = row.querySelector('td:nth-child(2) .fw-bold').textContent.trim();
+             const tipoEl = row.querySelector('td:nth-child(3) .fw-medium');
+             const tipo = tipoEl ? tipoEl.textContent.trim() : 'Lixo Comum';
+             const horarioEl = row.querySelector('td:nth-child(3) .text-muted');
+             const horario = horarioEl ? horarioEl.textContent.replace(/[()]/g,'').trim() : '00:00';
+             const score = parseInt(row.querySelector('td:nth-child(4) span').textContent.trim()) || 0;
+             ul.querySelectorAll('li.phone-item').forEach(li => li.remove());
+             phones.forEach(ph => {
+                 const li = document.createElement('li');
+                 li.className = 'phone-item';
+                 const a = document.createElement('a');
+                 a.className = 'dropdown-item rounded small py-2';
+                 a.href = '#';
+                 a.textContent = ph;
+                 a.onclick = () => dispatchTo(ph, local, tipo, horario, score);
+                 li.appendChild(a);
+                 ul.appendChild(li);
+             });
+         });
+     }
+     document.addEventListener('DOMContentLoaded', function() {
+         const list = getTeamPhones();
+         const textarea = document.getElementById('teamPhones');
+         if (textarea && list.length) textarea.value = list.join(', ');
+         renderDispatchMenus();
+     });
+
+    // Charts
+    const wasteLabels = {{ waste_labels | tojson }};
+    const wasteData = {{ waste_data | tojson }};
+    const totalPending = {{ total_pending }};
+    const totalResolved = {{ total_resolved }};
+    const palette = ['#FF6B6B','#F59E0B','#10B981','#3B82F6','#A855F7','#EF4444','#22D3EE','#84CC16','#FB7185','#FCD34D','#34D399','#60A5FA','#C084FC','#F97316','#06B6D4'];
+
+    // 1. Efficiency Doughnut (Small)
+    const ctxEff = document.getElementById('efficiencyChart').getContext('2d');
+    new Chart(ctxEff, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pendentes', 'Resolvidos'],
+            datasets: [{
+                data: [totalPending, totalResolved],
+                backgroundColor: ['#FF6B6B', '#10B981'],
+                borderWidth: 0,
+                cutout: '75%'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+    });
+
+    // 2. Demand Bar Chart
+    const ctxDemand = document.getElementById('demandChart').getContext('2d');
+    new Chart(ctxDemand, {
+        type: 'bar',
+        data: {
+            labels: wasteLabels,
+            datasets: [{
+                label: 'Ocorrências',
+                data: wasteData,
+                backgroundColor: wasteLabels.map((_, i) => palette[i % palette.length]),
+                borderRadius: 4,
+                barThickness: 20
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y', // Horizontal bar
+            scales: {
+                x: { display: false, grid: { display: false } },
+                y: { grid: { display: false }, ticks: { font: { size: 11, family: 'Inter' } } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+{% endblock %}

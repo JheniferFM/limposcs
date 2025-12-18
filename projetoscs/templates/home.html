@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Info Project Section -->
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm overflow-hidden text-white" style="background: var(--primary-gradient); border-radius: var(--radius-soft);">
+            <div class="card-body p-5 position-relative">
+                <div class="row align-items-center position-relative z-1">
+                    <div class="col-lg-8">
+                        <span class="badge bg-white text-success mb-3 px-3 py-2 rounded-pill fw-bold shadow-sm">
+                            <i class="bi bi-stars me-1"></i> Inovação Urbana
+                        </span>
+                        <h1 class="display-5 fw-bold mb-3">Projeto SCS Limpo</h1>
+                        <p class="lead mb-4 opacity-90">
+                            Uma iniciativa inteligente para transformar a gestão de resíduos no Setor Comercial Sul. 
+                            Utilizamos tecnologia e dados para conectar cidadãos à prefeitura, garantindo respostas rápidas e uma cidade mais sustentável.
+                        </p>
+                        <div class="d-flex gap-4 text-white">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-speedometer2 fs-4 me-3"></i>
+                                <div>
+                                    <small class="d-block opacity-75 text-uppercase fw-bold" style="font-size: 0.7rem;">Resposta</small>
+                                    <span class="fw-bold">Tempo Real</span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-graph-up-arrow fs-4 me-3"></i>
+                                <div>
+                                    <small class="d-block opacity-75 text-uppercase fw-bold" style="font-size: 0.7rem;">Gestão</small>
+                                    <span class="fw-bold">Baseada em Dados</span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-people-fill fs-4 me-3"></i>
+                                <div>
+                                    <small class="d-block opacity-75 text-uppercase fw-bold" style="font-size: 0.7rem;">Impacto</small>
+                                    <span class="fw-bold">Colaborativo</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 d-none d-lg-block text-center">
+                        <i class="bi bi-building-check text-white opacity-25" style="font-size: 10rem;"></i>
+                    </div>
+                </div>
+                
+                <!-- Decor -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- FORMULÁRIO (Esquerda para desktop) -->
+    <div class="col-lg-4">
+        <div class="card h-100 border-0 shadow-lg" style="background: #fff;">
+            <div class="card-header border-0 pt-4 px-4 pb-0 text-white" style="background: var(--grad-purple); border-radius: 24px 24px 0 0;">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 p-2 rounded-3 me-3">
+                        <i class="bi bi-pencil-fill text-white"></i>
+                    </div>
+                    <h5 class="mb-0 fw-bold">Nova Solicitação</h5>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-light border-0 bg-light rounded-3 mb-4 small text-muted">
+                    <i class="bi bi-info-circle-fill me-2 text-primary"></i> Preencha os dados abaixo para enviar um alerta às equipes.
+                </div>
+                
+                <form method="POST" action="/">
+                    <div class="mb-4">
+                        <label for="point_id" class="form-label text-muted small fw-bold">Localização</label>
+                        <select class="form-select form-select-lg border-light bg-light" id="point_id" name="point_id" required>
+                            <option value="">Selecione a Quadra...</option>
+                            {% for p in points %}
+                            <option value="{{ p.id }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="waste_type" class="form-label text-muted small fw-bold">Tipo de Resíduo</label>
+                        <div class="d-grid gap-2">
+                            <select class="form-select border-light bg-light" id="waste_type" name="waste_type" required>
+                                <option value="Lixo Comum">📦 Lixo Comum</option>
+                                <option value="Orgânico">🍎 Orgânico</option>
+                                <option value="Entulho">🧱 Entulho</option>
+                                <option value="Verde">🌿 Poda/Verde</option>
+                                <option value="Volumoso">🛋️ Volumoso</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="notes" class="form-label text-muted small fw-bold">Observações</label>
+                        <textarea class="form-control border-light bg-light" id="notes" name="notes" rows="3" placeholder="Algo mais que devamos saber?"></textarea>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary py-3 rounded-3 shadow-sm">
+                            <i class="bi bi-send-fill me-2"></i> Enviar Solicitação
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAPA -->
+    <div class="col-lg-8">
+        <div class="card h-100 border-0 shadow-lg overflow-hidden">
+            <div class="card-header border-0 pt-4 px-4 d-flex justify-content-between align-items-center text-white" style="background: var(--grad-green); border-radius: 24px 24px 0 0; position: relative; z-index: 2;">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 p-2 rounded-3 me-3">
+                        <i class="bi bi-map-fill text-white"></i>
+                    </div>
+                    <h5 class="mb-0 fw-bold text-white" style="text-shadow: 0 1px 2px rgba(0,0,0,.4);">Mapa ao Vivo</h5>
+                </div>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-white text-danger border-0"><i class="bi bi-circle-fill me-1 small"></i> Crítico</span>
+                    <span class="badge bg-white text-warning border-0"><i class="bi bi-circle-fill me-1 small"></i> Atenção</span>
+                    <span class="badge bg-white text-success border-0"><i class="bi bi-circle-fill me-1 small"></i> Normal</span>
+                </div>
+            </div>
+            <div class="card-body p-0 position-relative">
+                <div id="map" style="height: 600px; width: 100%; background-color: #e9ecef;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    var map = L.map('map').setView([-15.797, -47.891], 16);
+    var providers = [
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+        'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png'
+    ];
+    var currentProviderIndex = 0;
+    var baseLayer = null;
+    function useProvider(i) {
+        if (baseLayer) {
+            map.removeLayer(baseLayer);
+        }
+        baseLayer = L.tileLayer(providers[i], {
+            attribution: '© OpenStreetMap contributors',
+            crossOrigin: true,
+            maxZoom: 19
+        });
+        baseLayer.on('tileerror', function() {
+            if (currentProviderIndex < providers.length - 1) {
+                currentProviderIndex++;
+                useProvider(currentProviderIndex);
+            }
+        });
+        baseLayer.addTo(map);
+    }
+    useProvider(currentProviderIndex);
+
+    var points = {{ points_data|tojson }};
+    var selectEl = document.getElementById('point_id');
+
+    points.forEach(function(point) {
+        var color = 'green';
+        if (point.score >= 100) color = 'red';
+        else if (point.score >= 10) color = 'orange';
+
+        var circle = L.circleMarker([point.lat, point.lng], {
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.7,
+            radius: 12
+        }).addTo(map);
+
+        circle.bindPopup(`
+            <b>${point.name}</b><br>
+            Status: ${point.status}<br>
+            <button onclick="selectPoint(${point.id})" class="btn btn-sm btn-primary mt-1">Selecionar este local</button>
+        `);
+        
+        // Add click event to circle to auto-select in form
+        circle.on('click', function() {
+            selectPoint(point.id);
+        });
+    });
+
+    function selectPoint(id) {
+        selectEl.value = id;
+        // Scroll to form on mobile
+        if (window.innerWidth < 992) {
+            selectEl.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+</script>
+{% endblock %}

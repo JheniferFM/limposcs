@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-4">Dashboard de Gestão</h2>
+
+<!-- KPIs -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-danger mb-3">
+            <div class="card-header">Pendentes</div>
+            <div class="card-body">
+                <h1 class="card-title">{{ total_pending }}</h1>
+                <p class="card-text">Ocorrências abertas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-header">Resolvidos</div>
+            <div class="card-body">
+                <h1 class="card-title">{{ total_resolved }}</h1>
+                <p class="card-text">Ocorrências finalizadas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-light mb-3">
+            <div class="card-header">Relatórios</div>
+            <div class="card-body text-center">
+                <a href="/export_csv" class="btn btn-outline-dark w-100">📥 Exportar CSV</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fila Inteligente -->
+<div class="card mb-4">
+    <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">🚀 Fila Inteligente de Ações (Prioridade)</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Local</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Ocorrências Pendentes</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in priority_points %}
+                    {% if p.occurrences|selectattr('status', 'equalto', 'Pendente')|list|length > 0 %}
+                    <tr>
+                        <td>{{ p.name }}</td>
+                        <td><strong>{{ p.priority_score }}</strong></td>
+                        <td>
+                            {% if p.priority_score > 20 %}
+                            <span class="badge bg-danger">Crítico</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">Atenção</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <ul>
+                                {% for occ in p.occurrences %}
+                                    {% if occ.status == 'Pendente' %}
+                                    <li>{{ occ.waste_type }} ({{ occ.timestamp.strftime('%d/%m %H:%M') }}) 
+                                        <a href="/resolve/{{ occ.id }}" class="btn btn-sm btn-outline-success ms-2">✅</a>
+                                    </li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td>
+                            <a href="/report?point_id={{ p.id }}" class="btn btn-sm btn-secondary">Novo Registro</a>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if not priority_points %}
+            <p class="text-center text-muted mt-3">Nenhuma pendência crítica no momento.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
